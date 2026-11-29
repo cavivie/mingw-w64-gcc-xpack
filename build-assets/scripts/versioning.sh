@@ -200,6 +200,7 @@ function application_build_versioned_components()
 
     # The original SourceForge location.
     XBB_MINGW_SRC_FOLDER_NAME="mingw-w64-v${XBB_MINGW_VERSION}"
+    XBB_MINGW_PATCH_FILE_NAME="mingw-w64-${XBB_MINGW_VERSION}.git.patch"
 
     # -------------------------------------------------------------------------
 
@@ -285,6 +286,7 @@ function application_build_versioned_components()
 
     # The original SourceForge location.
     XBB_MINGW_SRC_FOLDER_NAME="mingw-w64-v${XBB_MINGW_VERSION}"
+    XBB_MINGW_PATCH_FILE_NAME="mingw-w64-${XBB_MINGW_VERSION}.git.patch"
 
     # -------------------------------------------------------------------------
 
@@ -346,6 +348,7 @@ function application_build_versioned_components()
 
     # The original SourceForge location.
     XBB_MINGW_SRC_FOLDER_NAME="mingw-w64-v${XBB_MINGW_VERSION}"
+    XBB_MINGW_PATCH_FILE_NAME="mingw-w64-${XBB_MINGW_VERSION}.git.patch"
 
     # -------------------------------------------------------------------------
 
@@ -397,6 +400,7 @@ function application_build_versioned_components()
 
     # The original SourceForge location.
     XBB_MINGW_SRC_FOLDER_NAME="mingw-w64-v${XBB_MINGW_VERSION}"
+    XBB_MINGW_PATCH_FILE_NAME="mingw-w64-${XBB_MINGW_VERSION}.git.patch"
 
     # -------------------------------------------------------------------------
 
@@ -443,6 +447,7 @@ function application_build_versioned_components()
 
     # The original SourceForge location.
     XBB_MINGW_SRC_FOLDER_NAME="mingw-w64-v${XBB_MINGW_VERSION}"
+    XBB_MINGW_PATCH_FILE_NAME="mingw-w64-${XBB_MINGW_VERSION}.git.patch"
 
     # -------------------------------------------------------------------------
 
