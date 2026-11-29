@@ -26,11 +26,15 @@ jobs:
           npm install --location=global xpm@0.20.5
           xpm --version
 
-      - name: 'Cache source tarballs'
-        uses: actions/cache@v4
+      - name: 'Restore source & build cache'
+        uses: actions/cache/restore@v4
         with:
-          path: ~/Work/cache
-          key: xbb-src-cache-v1
+          path: |
+            ~/Work/cache
+            build-assets/build/linux-x64
+          key: xbb-aarch64-gcc16-${{ github.run_id }}
+          restore-keys: |
+            xbb-aarch64-gcc16-
 
       - name: 'Pre-fetch zlib from GitHub release mirror'
         run: |
@@ -46,6 +50,15 @@ jobs:
           xpm install --loglevel info -C build-assets
           xpm run docker-prepare --config linux-x64 --loglevel info -C build-assets
           xpm run docker-build --config linux-x64 -C build-assets
+
+      - name: 'Save source & build cache (even on failure)'
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/Work/cache
+            build-assets/build/linux-x64
+          key: xbb-aarch64-gcc16-${{ github.run_id }}
 
       - name: 'Upload build logs on failure'
         if: failure()
