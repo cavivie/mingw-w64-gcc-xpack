@@ -138,7 +138,7 @@ function application_build_versioned_components()
   then
     # Keep these in sync with gcc-xpack.
 
-    XBB_MINGW_TRIPLETS=( "i686-w64-mingw32" "x86_64-w64-mingw32" )
+    XBB_MINGW_TRIPLETS=( "aarch64-w64-mingw32" )
 
     if [ "${XBB_APPLICATION_TEST_PRERELEASE:-""}" == "y" ]
     then

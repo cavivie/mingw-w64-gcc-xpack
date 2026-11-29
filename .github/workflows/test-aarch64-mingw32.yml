@@ -1,0 +1,132 @@
+name: 'Test aarch64-w64-mingw32'
+
+on:
+  push:
+    branches:
+      - 'test/aarch64-mingw32'
+  workflow_dispatch:
+
+jobs:
+  build-linux-x64:
+    name: 'Build aarch64-w64-mingw32 (linux-x64)'
+    timeout-minutes: 360
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: 'Checkout project'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+
+      - name: 'Install xpm'
+        run: |
+          npm install --location=global xpm@0.20.5
+          xpm --version
+
+      - name: 'Prepare and build linux-x64'
+        run: |
+          xpm install --loglevel info -C build-assets
+          xpm run docker-prepare --config linux-x64 --loglevel info -C build-assets
+          xpm run docker-build --config linux-x64 -C build-assets
+
+      - name: 'Upload build logs on failure'
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-linux-x64
+          path: |
+            build-assets/build/linux-x64/**/logs/**
+          if-no-files-found: ignore
+          overwrite: true
+
+      - name: 'Compile aarch64-w64-mingw32 smoke tests'
+        run: |
+          set -euo pipefail
+          APP_DIR="${GITHUB_WORKSPACE}/build-assets/build/linux-x64/application"
+          export PATH="${APP_DIR}/bin:${PATH}"
+
+          mkdir -p smoke-out
+          cat > smoke-out/hello.c << 'EOF'
+          #include <stdio.h>
+          int main(void) {
+            printf("Hello from C on aarch64-w64-mingw32! sizeof(void*)=%zu\n", sizeof(void*));
+            return 0;
+          }
+          EOF
+
+          cat > smoke-out/hello.cpp << 'EOF'
+          #include <iostream>
+          #include <stdexcept>
+          #include <thread>
+          #include <vector>
+          int main() {
+            std::vector<int> v = {1, 2, 3, 4};
+            int sum = 0;
+            std::thread t([&]() {
+              for (int x : v) sum += x;
+            });
+            t.join();
+            try {
+              throw std::runtime_error("test-exception");
+            } catch (const std::exception& e) {
+              std::cout << "Hello from C++ on aarch64-w64-mingw32! sum=" << sum
+                        << " caught=" << e.what() << std::endl;
+            }
+            return 0;
+          }
+          EOF
+
+          aarch64-w64-mingw32-gcc --version
+          aarch64-w64-mingw32-g++ --version
+
+          aarch64-w64-mingw32-gcc -O2 smoke-out/hello.c -o smoke-out/hello-c.exe
+          aarch64-w64-mingw32-gcc -O2 -static smoke-out/hello.c -o smoke-out/hello-c-static.exe
+          aarch64-w64-mingw32-g++ -O2 -std=c++17 smoke-out/hello.cpp -o smoke-out/hello-cpp.exe
+          aarch64-w64-mingw32-g++ -O2 -std=c++17 -static smoke-out/hello.cpp -o smoke-out/hello-cpp-static.exe
+
+          find "${APP_DIR}/aarch64-w64-mingw32" "${APP_DIR}/lib" -name '*.dll' -exec cp -v {} smoke-out/ \; || true
+          ls -la smoke-out
+          file smoke-out/*.exe
+
+      - name: 'Upload smoke test binaries'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aarch64-smoke-tests
+          path: smoke-out/*
+          overwrite: true
+
+      - name: 'Upload deploy tarball'
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-linux-x64
+          path: build-assets/build/linux-x64/deploy/*
+          if-no-files-found: ignore
+          overwrite: true
+
+  test-windows-arm64:
+    name: 'Execute binaries on Windows 11 ARM64'
+    needs: [build-linux-x64]
+    runs-on: windows-11-arm
+    steps:
+      - name: 'Download smoke test binaries'
+        uses: actions/download-artifact@v4
+        with:
+          name: aarch64-smoke-tests
+          path: smoke-out
+
+      - name: 'Run compiled ARM64 binaries natively'
+        shell: pwsh
+        run: |
+          Write-Host "Host arch: $env:PROCESSOR_ARCHITECTURE"
+          dir smoke-out
+          ./smoke-out/hello-c-static.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./smoke-out/hello-c.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./smoke-out/hello-cpp-static.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./smoke-out/hello-cpp.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
