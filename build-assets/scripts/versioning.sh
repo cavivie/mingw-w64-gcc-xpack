@@ -134,7 +134,8 @@ function application_build_versioned_components()
   if [[ "${XBB_RELEASE_VERSION}" =~ 12[.][5][.].*-.* ]] || \
      [[ "${XBB_RELEASE_VERSION}" =~ 13[.][4][.].*-.* ]] || \
      [[ "${XBB_RELEASE_VERSION}" =~ 14[.][3][.].*-.* ]] || \
-     [[ "${XBB_RELEASE_VERSION}" =~ 15[.][012][.].*-.* ]]
+     [[ "${XBB_RELEASE_VERSION}" =~ 15[.][012][.].*-.* ]] || \
+     [[ "${XBB_RELEASE_VERSION}" =~ 16[.][012][.].*-.* ]]
   then
     # Keep these in sync with gcc-xpack.
 
