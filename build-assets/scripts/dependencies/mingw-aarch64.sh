@@ -22,5 +22,6 @@ eval "$(
 
 eval "$(
   declare -f gcc_mingw_test | \
-    sed 's#\[ \${gcc_version_major} -eq 15 \]#\[ ${gcc_version_major} -eq 15 \] || \[ ${gcc_version_major} -eq 16 \]#g'
+    sed 's#\[ \${gcc_version_major} -eq 15 \]#\[ ${gcc_version_major} -eq 15 \] || \[ ${gcc_version_major} -eq 16 \]#g' | \
+    sed 's|run_host_app_verbose "${CXX}" -print-prog-name=cc1plus;|run_host_app_verbose "${CXX}" -print-prog-name=cc1plus; if [ "${triplet}" == "aarch64-w64-mingw32" ] \&\& [ "${XBB_BUILD_PLATFORM}" != "win32" ]; then echo "Skipping Wine execution tests for aarch64-w64-mingw32 on non-Windows host"; return 0; fi;|'
 )"
