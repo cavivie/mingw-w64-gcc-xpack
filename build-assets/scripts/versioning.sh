@@ -149,7 +149,7 @@ function application_build_versioned_components()
     fi
 
     # https://ftpmirror.gnu.org/gnu/binutils/
-    XBB_BINUTILS_VERSION="2.45" # "2.42"
+    XBB_BINUTILS_VERSION="2.46.0" # "2.45"
 
     # https://sourceforge.net/projects/mingw-w64/files/mingw-w64/mingw-w64-release/
     XBB_MINGW_VERSION="13.0.0" # "12.0.0"
