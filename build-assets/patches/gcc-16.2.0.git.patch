@@ -1,0 +1,50 @@
+Backport two upstream GCC 17 commits for aarch64-w64-mingw32:
+- 3d17fa4572 ("aarch64: mingw: Enable init priority order")
+- e14806bee9 ("aarch64: mingw: fix support for posix threading", using
+  i386/mingw-pthread.h as present in GCC 16.2.0)
+
+diff -ruN a/gcc/config/aarch64/aarch64-coff.h b/gcc/config/aarch64/aarch64-coff.h
+--- a/gcc/config/aarch64/aarch64-coff.h	2026-11-29 22:02:55
++++ b/gcc/config/aarch64/aarch64-coff.h	2026-11-29 22:03:21
+@@ -70,7 +70,4 @@
+ 
+ #define GLOBAL_ASM_OP "\t.global\t"
+ 
+-#undef SUPPORTS_INIT_PRIORITY
+-#define SUPPORTS_INIT_PRIORITY 0
+-
+ #endif
+diff -ruN a/gcc/config.gcc b/gcc/config.gcc
+--- a/gcc/config.gcc	2026-11-29 22:02:53
++++ b/gcc/config.gcc	2026-11-29 22:03:21
+@@ -1324,6 +1324,15 @@
+ aarch64-*-mingw*)
+ 	tm_file="${tm_file} aarch64/aarch64-abi-ms.h"
+ 	tm_file="${tm_file} aarch64/aarch64-coff.h"
++	case ${enable_threads} in
++	  "" | yes | win32)
++	    thread_file='win32'
++	    ;;
++	  posix)
++	    thread_file='posix'
++	    tm_file="${tm_file} i386/mingw-pthread.h"
++	    ;;
++	esac
+ 	tm_file="${tm_file} aarch64/cygming.h"
+ 	tm_file="${tm_file} mingw/mingw32.h"
+ 	tm_file="${tm_file} mingw/mingw-stdint.h"
+@@ -1340,14 +1349,6 @@
+ 	cxx_target_objs="${cxx_target_objs} msformat-c.o"
+ 	d_target_objs="${d_target_objs} winnt-d.o"
+ 	tmake_file="${tmake_file} mingw/t-cygming"
+-	case ${enable_threads} in
+-	  "" | yes | win32)
+-	    thread_file='win32'
+-	    ;;
+-	  posix)
+-	    thread_file='posix'
+-	    ;;
+-	esac
+ 	default_use_cxa_atexit=yes
+ 	use_gcc_stdint=wrap
+ 	user_headers_inc_next_post="${user_headers_inc_next_post} float.h"
