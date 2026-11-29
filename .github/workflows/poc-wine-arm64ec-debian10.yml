@@ -1,0 +1,126 @@
+name: 'PoC: Wine 11 ARM64EC inside Debian 10 ARM64 (xBB)'
+
+on:
+  push:
+    branches:
+      - 'poc/wine-arm64ec-debian10'
+  workflow_dispatch:
+
+jobs:
+  poc-wine-arm64ec-debian10:
+    name: 'Build & run Wine 11 ARM64EC in Debian 10 ARM64 Docker'
+    timeout-minutes: 90
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: 'Download xPack Clang 21.1.8, llvm-mingw 21.1.8, and Wine 11.0 on host'
+        run: |
+          mkdir -p work/downloads
+          curl -fL -o work/downloads/xpack-clang.tar.gz \
+            https://github.com/xpack-dev-tools/clang-xpack/releases/download/v21.1.8-1/xpack-clang-21.1.8-1-linux-arm64.tar.gz
+          curl -fL -o work/downloads/llvm-mingw.tar.xz \
+            https://github.com/mstorsjo/llvm-mingw/releases/download/20251216/llvm-mingw-20251216-ucrt-ubuntu-22.04-aarch64.tar.xz
+          curl -fL -o work/downloads/wine-11.0.tar.xz \
+            https://dl.winehq.org/wine/source/11.0/wine-11.0.tar.xz
+          ls -lh work/downloads
+
+      - name: 'Run PoC inside ilegeul/debian:arm64v8-10-xbb-v6.0.0'
+        run: |
+          cat > work/run-poc.sh << 'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          echo "=== 1. Verify Debian 10 ARM64 xBB container ==="
+          uname -a
+          cat /etc/os-release
+          ldd --version | head -n 2
+
+          echo "=== 2. Extract llvm-mingw 20251216 (LLVM 21.1.8) & test upstream host binary on Debian 10 ==="
+          mkdir -p /opt/llvm-mingw /opt/xpack-clang /tmp/build
+          tar -xf /work/downloads/llvm-mingw.tar.xz -C /opt/llvm-mingw --strip-components=1
+          echo "Testing upstream llvm-mingw clang directly on Debian 10 (expected to fail if glibc > 2.28):"
+          /opt/llvm-mingw/bin/clang --version || true
+
+          echo "=== 3. Overlay xPack Clang 21.1.8 (Debian 10 glibc 2.28 native) host binaries onto llvm-mingw sysroot ==="
+          tar -xf /work/downloads/xpack-clang.tar.gz -C /opt/xpack-clang --strip-components=1
+          # Copy xPack host shared libraries (libc++, libLLVM, etc.)
+          cp -a /opt/xpack-clang/lib/*.so* /opt/llvm-mingw/lib/ 2>/dev/null || true
+          cp -a /opt/xpack-clang/lib/aarch64-unknown-linux-gnu /opt/llvm-mingw/lib/ 2>/dev/null || true
+          # Replace host ELF binaries in bin/ while keeping all *-w64-mingw32* wrapper scripts/symlinks
+          for f in /opt/xpack-clang/bin/*; do
+            base="$(basename "$f")"
+            case "$base" in
+              *-w64-mingw32*) ;;
+              *) cp -a "$f" "/opt/llvm-mingw/bin/$base" ;;
+            esac
+          done
+          # Ensure clang symlink points to clang-21
+          ls -la /opt/llvm-mingw/bin/clang* /opt/llvm-mingw/bin/arm64ec-w64-mingw32-clang* | head -n 20
+
+          export PATH="/opt/llvm-mingw/bin:${PATH}"
+          echo "=== 4. Verify Debian 10-compatible llvm-mingw compilers ==="
+          clang --version
+          arm64ec-w64-mingw32-clang --version
+          aarch64-w64-mingw32-clang --version
+          i686-w64-mingw32-clang --version
+
+          echo "=== 5. Build headless Wine 11.0 (--enable-archs=arm64ec,aarch64,i386) ==="
+          tar -xf /work/downloads/wine-11.0.tar.xz -C /tmp/build
+          mkdir -p /tmp/build/wine-build
+          cd /tmp/build/wine-build
+          /tmp/build/wine-11.0/configure \
+            --prefix=/opt/wine-11.0 \
+            --enable-archs=arm64ec,aarch64,i386 \
+            --without-x \
+            --without-wayland \
+            --without-freetype \
+            --without-fontconfig \
+            --without-alsa \
+            --without-pulse \
+            --without-oss \
+            --without-dbus \
+            --without-gnutls \
+            --without-cups \
+            --without-opengl \
+            --without-vulkan \
+            --without-sdl \
+            --without-gstreamer \
+            --without-krb5 \
+            --without-gssapi \
+            --without-netapi \
+            --without-pcap \
+            --without-sane \
+            --without-udev \
+            --without-usb \
+            --without-v4l2 \
+            --without-capi \
+            --without-gphoto \
+            --without-inotify \
+            --without-opencl \
+            --without-coreaudio
+
+          make -j "$(nproc)"
+          make install
+
+          echo "=== 6. Compile & execute pure aarch64 and arm64ec Windows binaries inside Debian 10 ARM64! ==="
+          mkdir -p /tmp/smoke
+          cat > /tmp/smoke/hello.c << 'CEOF'
+          #include <stdio.h>
+          int main(void) {
+            printf("Hello from Windows PE inside Debian 10 ARM64 Wine 11.0! sizeof(void*)=%zu\n", sizeof(void*));
+            return 0;
+          }
+          CEOF
+
+          aarch64-w64-mingw32-clang -O2 /tmp/smoke/hello.c -o /tmp/smoke/hello-aarch64.exe
+          arm64ec-w64-mingw32-clang -O2 /tmp/smoke/hello.c -o /tmp/smoke/hello-arm64ec.exe
+          file /tmp/smoke/hello-aarch64.exe /tmp/smoke/hello-arm64ec.exe
+
+          export WINEPREFIX=/tmp/wineprefix
+          export WINEDEBUG=-all
+          /opt/wine-11.0/bin/wine --version
+          /opt/wine-11.0/bin/wine /tmp/smoke/hello-aarch64.exe
+          /opt/wine-11.0/bin/wine /tmp/smoke/hello-arm64ec.exe
+          echo "=== ALL PASSED INSIDE DEBIAN 10 ARM64 DOCKER! ==="
+          EOF
+          chmod +x work/run-poc.sh
+          docker run --rm -v "${PWD}/work:/work" ilegeul/debian:arm64v8-10-xbb-v6.0.0 bash /work/run-poc.sh
