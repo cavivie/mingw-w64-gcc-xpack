@@ -64,13 +64,13 @@ jobs:
           aarch64-w64-mingw32-clang --version
           i686-w64-mingw32-clang --version
 
-          echo "=== 5. Build headless Wine 11.0 (--enable-archs=arm64ec,aarch64,i386) ==="
+          echo "=== 5. Build headless Wine 11.0 (--enable-archs=arm64ec,aarch64) ==="
           tar -xf /work/downloads/wine-11.0.tar.xz -C /tmp/build
           mkdir -p /tmp/build/wine-build
           cd /tmp/build/wine-build
           /tmp/build/wine-11.0/configure \
             --prefix=/opt/wine-11.0 \
-            --enable-archs=arm64ec,aarch64,i386 \
+            --enable-archs=arm64ec,aarch64 \
             --without-x \
             --without-wayland \
             --without-freetype \
