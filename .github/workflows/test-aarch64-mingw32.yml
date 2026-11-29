@@ -26,6 +26,21 @@ jobs:
           npm install --location=global xpm@0.20.5
           xpm --version
 
+      - name: 'Cache source tarballs'
+        uses: actions/cache@v4
+        with:
+          path: ~/Work/cache
+          key: xbb-src-cache-v1
+
+      - name: 'Pre-fetch zlib from GitHub release mirror'
+        run: |
+          mkdir -p "${HOME}/Work/cache"
+          if ! gzip -t "${HOME}/Work/cache/zlib-1.3.1.tar.gz" 2>/dev/null; then
+            curl -fL -o "${HOME}/Work/cache/zlib-1.3.1.tar.gz" \
+              https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz
+            gzip -t "${HOME}/Work/cache/zlib-1.3.1.tar.gz"
+          fi
+
       - name: 'Prepare and build linux-x64'
         run: |
           xpm install --loglevel info -C build-assets
