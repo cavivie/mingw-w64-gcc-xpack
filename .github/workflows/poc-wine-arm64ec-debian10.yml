@@ -42,7 +42,8 @@ jobs:
 
           echo "=== 3. Overlay xPack Clang 21.1.8 (Debian 10 glibc 2.28 native) host binaries onto llvm-mingw sysroot ==="
           tar -xf /work/downloads/xpack-clang.tar.gz -C /opt/xpack-clang --strip-components=1
-          # Copy xPack host shared libraries (libc++, libLLVM, etc.)
+          # Copy xPack host shared libraries (libc++, libLLVM, libffi, etc. in lib/ and libexec/)
+          cp -a /opt/xpack-clang/libexec /opt/llvm-mingw/ 2>/dev/null || true
           cp -a /opt/xpack-clang/lib/*.so* /opt/llvm-mingw/lib/ 2>/dev/null || true
           cp -a /opt/xpack-clang/lib/aarch64-unknown-linux-gnu /opt/llvm-mingw/lib/ 2>/dev/null || true
           # Replace host ELF binaries in bin/ while keeping all *-w64-mingw32* wrapper scripts/symlinks
