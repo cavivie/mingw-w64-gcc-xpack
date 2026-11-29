@@ -47,25 +47,6 @@ index 753fa582805..1ee371770bb 100644
  
  static const reloc_howto_type arm64_reloc_howto_branch19
  = HOW (IMAGE_REL_ARM64_BRANCH19,
-diff --git a/bfd/reloc.c b/bfd/reloc.c
-index effc7d58a1c..cbb56dd7679 100644
---- bfd/reloc.c
-+++ bfd/reloc.c
-@@ -1208,14 +1208,6 @@ _bfd_relocate_contents (reloc_howto_type *howto,
-   if (howto->negate)
-     relocation = -relocation;
- 
--  if (howto->bitsize == 21 ||
--      howto->bitsize == 12 ||
--      howto->bitsize == 26)
--    {
--      _bfd_error_handler (_("%pB: %d bit relocation not currently supported.\n"),
--            input_bfd, howto->bitsize);
--    }
--
-   /* Get the value we are going to relocate.  */
-   x = read_reloc (input_bfd, location, howto);
- 
 diff --git a/ld/emultempl/pep.em b/ld/emultempl/pep.em
 index 3b75df06d2f..4e2b899d744 100644
 --- ld/emultempl/pep.em
