@@ -11,6 +11,11 @@
 # -----------------------------------------------------------------------------
 
 eval "$(
+  declare -f mingw_build_crt | \
+    sed 's|CFLAGS="-O2 -pipe -w";|CFLAGS="-O2 -pipe -w"; if [ "${triplet}" == "aarch64-w64-mingw32" ]; then CFLAGS+=" -mno-outline-atomics"; fi;|'
+)"
+
+eval "$(
   declare -f mingw_build_winpthreads | \
     sed 's|CFLAGS="-O2 -pipe -w";|CFLAGS="-O2 -pipe -w"; if [ "${triplet}" == "aarch64-w64-mingw32" ]; then CFLAGS+=" -mno-outline-atomics"; fi;|'
 )"
